@@ -9,6 +9,7 @@ import Lesson from './views/Lesson.jsx'
 import Review from './views/Review.jsx'
 import Tutor from './views/Tutor.jsx'
 import Glossary from './views/Glossary.jsx'
+import Attestato from './views/Attestato.jsx'
 import Settings from './views/Settings.jsx'
 import AudioLesson from './views/AudioLesson.jsx'
 import Welcome from './views/Welcome.jsx'
@@ -72,6 +73,7 @@ export default function App() {
   else if (p0 === 'parla') view = <Parla />
   else if (p0 === 'tutor') view = <Tutor lessonId={Number(route.query.get('lezione')) || 0} />
   else if (p0 === 'parole') view = <Glossary />
+  else if (p0 === 'attestato') view = <Attestato />
   else if (p0 === 'impostazioni') view = <Settings />
   else view = <Home />
 

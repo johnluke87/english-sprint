@@ -1,9 +1,38 @@
 import { useRef } from 'react'
-import { useStore, streak, today, STEPS } from '../lib/store.js'
+import { useStore, streak, bestStreak, today, STEPS } from '../lib/store.js'
 import { dueKeys, learnedCount } from '../lib/srs.js'
 import { useSyllabus, nextLesson, STEP_INFO } from '../lib/useCourse.js'
 import { useEnter } from '../lib/motion.js'
 import { voiceStreak } from '../lib/talk.js'
+
+function Serie({ st }) {
+  const n = streak(st), best = bestStreak(st)
+  const todayDone = st.days[today()]?.seconds >= 300
+  const days = [...Array(7)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); const k = today(d); return { k, on: st.days[k]?.seconds >= 300, lbl: d.toLocaleDateString('it-IT', { weekday: 'short' }) } })
+  const dayNow = todayDone ? n : n + 1
+  const text = n ? `Sono al giorno ${n} di fila su English Sprint: il corso di inglese per il lavoro, gratis.` : 'Sto studiando inglese con English Sprint, il corso per il lavoro, gratis.'
+  const share = async () => {
+    const data = { title: 'English Sprint', text, url: 'https://kindwarelab.it/english-sprint/' }
+    try { if (navigator.share) await navigator.share(data); else { await navigator.clipboard.writeText(text + ' ' + data.url); alert('Testo copiato: incollalo dove vuoi.') } } catch (e) { /* annullato */ }
+  }
+  return (
+    <section className="card mt2 serie" data-anim aria-labelledby="serie-t">
+      <div className="row" style={{ justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          <h2 id="serie-t" style={{ margin: 0 }}>{n ? <>Sei al giorno {dayNow} 🔥</> : 'Inizia la tua serie 🔥'}</h2>
+          <p className="small muted" style={{ margin: '4px 0 0' }}>{todayDone ? `Oggi è fatto: ${n} ${n === 1 ? 'giorno' : 'giorni'} di fila. ` : n ? `Bastano 5 minuti oggi per arrivare a ${n + 1}. ` : 'Studia 5 minuti ogni giorno: i giorni di fila si contano da soli. '}{best > n ? `Il tuo record: ${best}.` : best > 2 ? 'È il tuo record!' : ''}</p>
+        </div>
+        <button className="btn small" type="button" onClick={share}>Condividi</button>
+      </div>
+      <ol className="dots" style={{ display: 'flex', gap: 8, listStyle: 'none', padding: 0, margin: '14px 0 0' }}>
+        {days.map(d => <li key={d.k} style={{ textAlign: 'center', flex: 1 }}>
+          <span aria-hidden="true" style={{ display: 'block', height: 14, borderRadius: 7, background: d.on ? 'var(--accent)' : 'var(--paper-2)', outline: d.k === today() ? '2px solid var(--accent)' : 'none', outlineOffset: 2 }} />
+          <span className="small muted">{d.lbl}<span className="sr-only">{d.on ? ': studiato' : ': non studiato'}</span></span>
+        </li>)}
+      </ol>
+    </section>
+  )
+}
 
 function Ring({ value, goal }) {
   const pct = Math.min(1, value / goal)
@@ -49,6 +78,8 @@ export default function Home() {
         </div>
         <Ring value={minutes} goal={st.settings.dailyGoal || 60} />
       </section>
+
+      <Serie st={st} />
 
       <div className="stats mt2" data-anim>
         <div className="stat"><b>{streak(st)} 🔥</b><span>giorni di fila</span></div>
@@ -101,6 +132,12 @@ export default function Home() {
           </div>
           <a className="btn small" href={`#/audio/${next.id}`}>Ascolta</a>
         </div>}
+      </section>
+
+      <section className="card mt" data-anim>
+        <h3>Attestato finale 🎓</h3>
+        <p className="small muted">{completed >= 60 ? 'Hai finito tutte le lezioni: scarica il tuo attestato in PDF, con un link per farlo verificare, e condividilo su LinkedIn.' : `Dopo l'ultima lezione ricevi un attestato in PDF da condividere su LinkedIn. Mancano ${60 - completed} lezioni.`}</p>
+        <a className={'btn small' + (completed >= 60 ? ' primary' : '')} href="#/attestato">{completed >= 60 ? "Ottieni l'attestato" : 'Vedi come funziona'}</a>
       </section>
 
       <section className="card mt" data-anim>

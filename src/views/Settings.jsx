@@ -2,7 +2,51 @@ import { useEffect, useState } from 'react'
 import { useStore, update, exportJson, importJson, syncStatus, account } from '../lib/store.js'
 import { STARTS } from '../lib/useCourse.js'
 import { LEVELS } from '../lib/scenarios.js'
+import { api } from '../lib/api.js'
 import { onVoices, voicesFor, speak, ttsSupported, sttSupported } from '../lib/speech.js'
+
+function Promemoria() {
+  const s = useStore(x => x.settings)
+  const [email, setEmail] = useState(s.remindEmail || '')
+  const [hour, setHour] = useState(s.remindHour || 19)
+  const [msg, setMsg] = useState('')
+  const [busy, setBusy] = useState(false)
+  const tg = async () => {
+    setBusy(true); setMsg('')
+    try {
+      const r = await api('tg', { method: 'POST', body: { t: s.remindToken || '', hour } })
+      update(st => { st.settings.remindToken = r.token; st.settings.remindHour = hour })
+      window.open(r.link, '_blank', 'noopener')
+      setMsg('Si apre Telegram: premi «Avvia» e il promemoria è attivo. Per fermarlo scrivi /stop al bot.')
+    } catch (er) { setMsg(er.message) }
+    setBusy(false)
+  }
+  const send = async e => {
+    e.preventDefault(); setBusy(true); setMsg('')
+    try {
+      const r = await api('remind', { method: 'POST', body: { email, hour } })
+      update(st => { st.settings.remindToken = r.token; st.settings.remindEmail = email; st.settings.remindHour = hour })
+      setMsg(r.confirmed ? "Promemoria già attivo: ho aggiornato l'ora ✓" : "Ti ho scritto: tocca il link nell'email per attivarlo (controlla anche lo spam).")
+    } catch (er) { setMsg(er.message) }
+    setBusy(false)
+  }
+  return (
+    <section className="card">
+      <h2>Promemoria quotidiano</h2>
+      <p className="small muted">Una email al giorno, solo se quel giorno non hai ancora studiato, con il numero dei tuoi giorni di fila. Si disattiva con un clic. L'indirizzo serve solo a questo.</p>
+      <form onSubmit={send}>
+        <label htmlFor="rem-mail">Email</label>
+        <input id="rem-mail" type="email" required autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} />
+        <label htmlFor="rem-ora" className="mt" style={{ display: 'block' }}>A che ora?</label>
+        <select id="rem-ora" value={hour} onChange={e => setHour(Number(e.target.value))}>
+          {[7, 8, 12, 13, 18, 19, 20, 21].map(h => <option key={h} value={h}>alle {h}:00</option>)}
+        </select>
+        <div className="row mt"><button className="btn small primary" disabled={busy}>{busy ? 'Un attimo…' : 'Attiva via email'}</button><button type="button" className="btn small" disabled={busy} onClick={tg}>Oppure su Telegram</button></div>
+      </form>
+      {msg && <p className="mt" role="status">{msg}</p>}
+    </section>
+  )
+}
 
 export default function Settings() {
   const s = useStore(x => x.settings)
@@ -57,6 +101,7 @@ export default function Settings() {
         </select>
         <label className="row mt" style={{ gap: 8, fontWeight: 500 }}><input type="checkbox" checked={s.showPron !== false} onChange={e => set('showPron', e.target.checked)} /> Mostra la pronuncia scritta all'italiana</label>
       </section>
+      <Promemoria />
       <section className="card">
         <h2>I tuoi progressi</h2>
         {acc === 'logged'

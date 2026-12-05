@@ -233,6 +233,7 @@ export function tickStudyTime() {
   state = { ...state, days: { ...state.days, [d]: { ...day, seconds: day.seconds + delta } }, updatedAt: Date.now() }
   saveLocal()
   emit()
+  pingRemind()
 }
 export function resetTick() { lastTick = Date.now() }
 
@@ -263,6 +264,28 @@ export function streak(st = state) {
   if (!(st.days[today(d)]?.seconds >= 300)) d.setDate(d.getDate() - 1)
   while (st.days[today(d)]?.seconds >= 300) { n++; d.setDate(d.getDate() - 1) }
   return n
+}
+
+// serie più lunga di sempre (giorni di fila con almeno 5 minuti di studio)
+export function bestStreak(st = state) {
+  const ds = Object.keys(st.days).filter(d => st.days[d]?.seconds >= 300).sort()
+  let best = 0, run = 0, prev = null
+  for (const d of ds) {
+    run = prev && Math.round((new Date(d) - new Date(prev)) / 86400000) === 1 ? run + 1 : 1
+    best = Math.max(best, run); prev = d
+  }
+  return best
+}
+export function studyDays(st = state) { return Object.values(st.days).filter(d => d?.seconds >= 300).length }
+export function totalMinutes(st = state) { return Math.round(Object.values(st.days).reduce((n, d) => n + (d?.seconds || 0), 0) / 60) }
+
+// avvisa il promemoria (server) che oggi si è studiato, una volta al giorno
+let pinged = ''
+function pingRemind() {
+  const t = state.settings.remindToken, d = today()
+  if (!t || pinged === d || !(state.days[d]?.seconds >= 300)) return
+  pinged = d
+  api('remind_ping', { method: 'POST', body: { t, day: d, streak: streak(state) } }).catch(() => { pinged = '' })
 }
 
 export function exportJson() { return JSON.stringify(state, null, 1) }

@@ -133,6 +133,22 @@ function used_today(PDO $db, string $k): int
 
 $user = current_user();
 
+// attestato e promemoria (lib/extra.php)
+if (in_array($route, ['cert', 'remind', 'remind_ping', 'tg'], true) && $method === 'POST') {
+    require_once __DIR__ . '/../lib/extra.php';
+    $b = body();
+    try {
+        if ($route === 'cert') { $r = eng_cert_create($b); out($r, isset($r['error']) ? 422 : 200); }
+        if ($route === 'remind') { $r = eng_remind_signup((string) ($b['email'] ?? ''), (int) ($b['hour'] ?? 19)); out($r, isset($r['error']) ? 422 : 200); }
+        if ($route === 'tg') { $r = eng_tg_link((string) ($b['t'] ?? ''), (int) ($b['hour'] ?? 19)); out($r, isset($r['error']) ? 503 : 200); }
+        eng_remind_ping((string) ($b['t'] ?? ''), (string) ($b['day'] ?? ''), (int) ($b['streak'] ?? 0));
+        out(['ok' => true]);
+    } catch (Throwable $e) {
+        error_log('english-sprint extra: ' . $e->getMessage());
+        out(['error' => 'Errore del server: riprova tra poco.'], 500);
+    }
+}
+
 try {
     if ($route === 'session' && $method === 'GET') {
         if ($user) {
